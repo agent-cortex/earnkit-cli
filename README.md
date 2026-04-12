@@ -2,11 +2,14 @@
 
 A TypeScript CLI tool wrapping the [LI.FI](https://li.fi) Earn Data API and Composer for the DeFi Mullet Hackathon.
 
-## Install
+## Setup
 
 ```bash
 cd earnkit
 npm install
+
+# Get your API key at https://portal.li.fi
+export LIFI_API_KEY=***
 ```
 
 ## Commands
@@ -15,15 +18,13 @@ npm install
 
 ```bash
 npx tsx src/index.ts discover
-npx tsx src/index.ts discover --chain Ethereum --token USDC --min-apy 0.05 --protocol Morpho
+npx tsx src/index.ts discover --chain-id 8453 --asset USDC --sort-by apy --limit 10
+npx tsx src/index.ts discover --protocol morpho-v1 --min-tvl 1000000
 ```
 
 ### `earnkit deposit` — Get a Composer quote for deposit
 
 ```bash
-# Requires LIFI_API_KEY from https://portal.li.fi
-export LIFI_API_KEY=your-key-here
-
 npx tsx src/index.ts deposit \
   --vault 0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A \
   --amount 1 \
@@ -38,7 +39,19 @@ npx tsx src/index.ts deposit \
 
 ```bash
 npx tsx src/index.ts portfolio --address 0xYourWalletAddress
-npx tsx src/index.ts portfolio --address 0xYourWalletAddress --chain Ethereum
+npx tsx src/index.ts portfolio --address 0xYourWalletAddress --chain-id 8453
+```
+
+### `earnkit chains` — List active chains
+
+```bash
+npx tsx src/index.ts chains
+```
+
+### `earnkit protocols` — List active protocols
+
+```bash
+npx tsx src/index.ts protocols
 ```
 
 ### `earnkit scaffold` — Generate starter project
@@ -57,5 +70,5 @@ npm run build
 
 ## APIs Used
 
-- **Earn Data API**: `https://earn.li.fi/v1` — no auth required
-- **Composer**: `https://li.quest/v1/quote` — needs `x-lifi-api-key` header (get key at https://portal.li.fi)
+- **Earn Data API**: `https://earn.li.fi/v1/earn/` — requires API key from https://portal.li.fi
+- **Composer**: `https://li.quest/v1/quote` — requires API key from https://portal.li.fi

@@ -4,12 +4,12 @@ import { apiGet } from '../utils.js';
 
 export const depositCommand = new Command('deposit')
   .description('Get a Composer quote to deposit into a vault')
-  .requiredOption('--vault <vault>', 'Vault token address (toToken)')
+  .requiredOption('--vault <vault>', 'Vault contract address (used as toToken)')
   .requiredOption('--amount <amount>', 'Amount in human-readable units (e.g. 100)')
-  .requiredOption('--from-chain <chainId>', 'Source chain ID (e.g. 1 for Ethereum)')
+  .requiredOption('--from-chain <chainId>', 'Source chain ID (e.g. 8453 for Base)')
   .requiredOption('--from-token <token>', 'Source token address')
   .requiredOption('--to-chain <chainId>', 'Destination chain ID')
-  .requiredOption('--decimals <decimals>', 'Token decimals (default 18)', '18')
+  .requiredOption('--decimals <decimals>', 'Token decimals (e.g. 6 for USDC)', '18')
   .requiredOption('--address <address>', 'Wallet address for the quote')
   .action(async (opts) => {
     const apiKey = process.env.LIFI_API_KEY;
@@ -28,6 +28,7 @@ export const depositCommand = new Command('deposit')
       fromAmount: amountWei,
       integrator: 'earnkit',
       fromAddress: opts.address,
+      toAddress: opts.address,
     });
 
     const url = `https://li.quest/v1/quote?${params.toString()}`;

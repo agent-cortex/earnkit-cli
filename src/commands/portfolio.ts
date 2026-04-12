@@ -6,26 +6,31 @@ import { apiGet, formatPct, formatTvl } from '../utils.js';
 export const portfolioCommand = new Command('portfolio')
   .description('Show your earn positions via LI.FI Earn Data API')
   .requiredOption('--address <address>', 'Wallet address')
-  .option('--chain <chain>', 'Filter by chain')
+  .option('--chain-id <id>', 'Filter by chain ID', parseInt)
   .action(async (opts) => {
+    const apiKey = process.env.LIFI_API_KEY;
+    if (!apiKey) {
+      console.error(chalk.red('Missing LIFI_API_KEY environment variable. Get one at https://portal.li.fi'));
+      process.exit(1);
+    }
+
     console.log(chalk.cyan('📊 Fetching portfolio...'));
 
-    const params = new URLSearchParams({ wallet: opts.address });
-    if (opts.chain) params.set('chain', opts.chain);
+    const params = new URLSearchParams();
+    if (opts.chainId) params.set('chainId', String(opts.chainId));
 
-    const url = `https://earn.li.fi/v1/positions?${params.toString()}`;
+    const qs = params.toString();
+    const url = `https://earn.li.fi/v1/earn/portfolio/${opts.address}/positions${qs ? `?${qs}` : ''}`;
 
     let data: any;
     try {
-      data = await apiGet(url);
+      data = await apiGet(url, { 'x-lifi-api-key': apiKey });
     } catch (e: any) {
       console.error(chalk.red(`\n❌ Failed to fetch positions: ${e.message}`));
-      console.error(chalk.yellow('\nThe Earn Data API (earn.li.fi) may not be fully deployed yet.'));
-      console.error(chalk.yellow('Try again later or check https://docs.li.fi for the latest API status.'));
       return;
     }
 
-    const positions = data.positions ?? data.items ?? data.results ?? data ?? [];
+    const positions = data.data ?? [];
 
     if (!Array.isArray(positions) || !positions.length) {
       console.log(chalk.yellow('No positions found for this address.'));
@@ -34,6 +39,7 @@ export const portfolioCommand = new Command('portfolio')
 
     const table = new Table({
       head: [
+        chalk.white.bold('Name'),
         chalk.white.bold('Chain'),
         chalk.white.bold('Protocol'),
         chalk.white.bold('Token'),
@@ -44,12 +50,18 @@ export const portfolioCommand = new Command('portfolio')
     });
 
     for (const p of positions) {
+      const token = p.underlyingTokens?.[0]?.symbol ?? '-';
+      const protocol = p.protocol?.name ?? '-';
+      const apyTotal = p.analytics?.apy?.total;
+      const tvlUsd = p.analytics?.tvl?.usd ? parseFloat(p.analytics.tvl.usd) : undefined;
+
       table.push([
-        p.chain || p.chainId || p.chainName || '-',
-        p.protocol || p.project || p.name || '-',
-        p.token || p.symbol || p.tokenSymbol || '-',
-        formatTvl(p.valueUsd ?? p.value ?? p.tvlUsd),
-        formatPct(p.apy ?? p.baseApy ?? p.totalApy),
+        (p.name ?? p.slug ?? '-').slice(0, 30),
+        p.network ?? p.chainId ?? '-',
+        protocol,
+        token,
+        formatTvl(tvlUsd),
+        formatPct(apyTotal),
       ]);
     }
 

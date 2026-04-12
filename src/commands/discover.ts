@@ -5,36 +5,45 @@ import { apiGet, formatPct, formatTvl } from '../utils.js';
 
 export const discoverCommand = new Command('discover')
   .description('Find yield vaults via LI.FI Earn Data API')
-  .option('--chain <chain>', 'Filter by chain name (e.g. Ethereum, Polygon)')
-  .option('--token <token>', 'Filter by token symbol (e.g. USDC, ETH)')
-  .option('--min-apy <apy>', 'Minimum APY (e.g. 0.05 for 5%)', parseFloat)
-  .option('--protocol <protocol>', 'Filter by protocol name')
+  .option('--chain-id <id>', 'Filter by chain ID (e.g. 8453 for Base, 1 for Ethereum)', parseInt)
+  .option('--asset <asset>', 'Filter by underlying token symbol (e.g. USDC, ETH)')
+  .option('--min-tvl <usd>', 'Minimum TVL in USD (e.g. 100000 for $100K+)', parseFloat)
+  .option('--protocol <protocol>', 'Filter by protocol name (e.g. morpho-v1, aave-v3)')
+  .option('--sort-by <field>', 'Sort by: apy or tvl', (v) => {
+    if (!['apy', 'tvl'].includes(v)) throw new Error('sort-by must be "apy" or "tvl"');
+    return v;
+  })
+  .option('--limit <n>', 'Max results (1-100)', parseInt)
+  .option('--cursor <cursor>', 'Pagination cursor from previous response')
   .action(async (opts) => {
+    const apiKey = process.env.LIFI_API_KEY;
+    if (!apiKey) {
+      console.error(chalk.red('Missing LIFI_API_KEY environment variable. Get one at https://portal.li.fi'));
+      process.exit(1);
+    }
+
     console.log(chalk.cyan('🔍 Discovering vaults via LI.FI Earn Data API...'));
 
     const params = new URLSearchParams();
-    if (opts.chain) params.set('chain', opts.chain);
-    if (opts.token) params.set('token', opts.token);
+    if (opts.chainId) params.set('chainId', String(opts.chainId));
+    if (opts.asset) params.set('asset', opts.asset);
+    if (opts.minTvl) params.set('minTvlUsd', String(opts.minTvl));
     if (opts.protocol) params.set('protocol', opts.protocol);
+    if (opts.sortBy) params.set('sortBy', opts.sortBy);
+    if (opts.limit) params.set('limit', String(opts.limit));
+    if (opts.cursor) params.set('cursor', opts.cursor);
 
-    const url = `https://earn.li.fi/v1/vaults?${params.toString()}`;
+    const url = `https://earn.li.fi/v1/earn/vaults?${params.toString()}`;
 
     let data: any;
     try {
-      data = await apiGet(url);
+      data = await apiGet(url, { 'x-lifi-api-key': apiKey });
     } catch (e: any) {
       console.error(chalk.red(`\n❌ Failed to fetch vaults: ${e.message}`));
-      console.error(chalk.yellow('\nThe Earn Data API (earn.li.fi) may not be fully deployed yet.'));
-      console.error(chalk.yellow('Try again later or check https://docs.li.fi for the latest API status.'));
-      console.log(chalk.dim('\nℹ  The Composer deposit command works via li.quest — try: earnkit deposit --help'));
       return;
     }
 
-    // Handle various response shapes
-    const vaults = (data.vaults ?? data.items ?? data.results ?? data ?? []).filter((v: any) => {
-      if (opts.minApy !== undefined && v.apy !== undefined && v.apy < opts.minApy) return false;
-      return true;
-    });
+    const vaults = data.data ?? [];
 
     if (!Array.isArray(vaults) || !vaults.length) {
       console.log(chalk.yellow('No vaults found matching your criteria.'));
@@ -43,25 +52,38 @@ export const discoverCommand = new Command('discover')
 
     const table = new Table({
       head: [
+        chalk.white.bold('Name'),
         chalk.white.bold('Chain'),
         chalk.white.bold('Protocol'),
         chalk.white.bold('Token'),
         chalk.white.bold('APY'),
         chalk.white.bold('TVL'),
+        chalk.white.bold('Tx'),
       ],
       style: { head: [], border: [] },
     });
 
     for (const v of vaults) {
+      const token = v.underlyingTokens?.[0]?.symbol ?? '-';
+      const protocol = v.protocol?.name ?? '-';
+      const apyTotal = v.analytics?.apy?.total;
+      const tvlUsd = v.analytics?.tvl?.usd ? parseFloat(v.analytics.tvl.usd) : undefined;
+
       table.push([
-        v.chain || v.chainId || v.chainName || '-',
-        v.protocol || v.project || v.name || '-',
-        v.token || v.symbol || v.tokenSymbol || '-',
-        formatPct(v.apy ?? v.baseApy ?? v.totalApy),
-        formatTvl(v.tvl ?? v.tvlUsd ?? v.totalTvl),
+        (v.name ?? v.slug ?? '-').slice(0, 30),
+        v.network ?? v.chainId ?? '-',
+        protocol,
+        token,
+        formatPct(apyTotal),
+        formatTvl(tvlUsd),
+        v.isTransactional ? chalk.green('✓') : chalk.dim('—'),
       ]);
     }
 
-    console.log(`\nFound ${vaults.length} vault(s)\n`);
+    console.log(`\nFound ${vaults.length} vault(s)${data.total ? ` of ${data.total} total` : ''}\n`);
     console.log(table.toString());
+
+    if (data.nextCursor) {
+      console.log(chalk.dim(`\nNext page: --cursor ${data.nextCursor}`));
+    }
   });
