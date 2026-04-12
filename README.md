@@ -1,20 +1,32 @@
 # EarnKit
 
-CLI for the [LI.FI](https://li.fi) Earn Data API — discover yield vaults, get deposit quotes, and track positions across 20+ protocols and 60+ chains. Built for the DeFi Mullet Hackathon.
+CLI for the LI.FI Earn Data API — discover yield vaults, inspect vaults, get deposit quotes, and track positions across 20+ protocols and 60+ chains. Built for the DeFi Mullet Hackathon.
 
-```
+```bash
 earnkit discover --chain-id 8453 --asset USDC --sort-by apy --limit 5
+```
+
+## Install
+
+```bash
+npm install -g @agent-cortex/earnkit
 ```
 
 ## Quick Start
 
 ```bash
-cd earnkit
-npm install
-export LIFI_API_KEY=<your key>   # Get one at https://portal.li.fi
+export LIFI_API_KEY=<your-key>   # Get one at https://portal.li.fi
+earnkit discover --chain-id 8453 --asset USDC --sort-by apy --limit 10
 ```
 
-Run any command with `npx tsx src/index.ts <command>` or after `npm run build` use `earnkit <command>` directly.
+For local development:
+
+```bash
+cd earnkit
+npm install
+npm run build
+node dist/index.js discover --help
+```
 
 ## Commands
 
@@ -80,7 +92,7 @@ earnkit scaffold --template yield-agent --name my-agent
 ## Build
 
 ```bash
-npm run build    # Output in dist/
+npm run build
 ```
 
 ## API Coverage

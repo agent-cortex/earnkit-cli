@@ -1,10 +1,25 @@
 {
-  "name": "earnkit",
+  "name": "@agent-cortex/earnkit",
   "version": "0.1.0",
-  "description": "CLI for LI.FI Earn Data API — discover vaults, deposit, track portfolio",
+  "description": "CLI for LI.FI Earn Data API — discover vaults, inspect vaults, get deposit quotes, and track portfolio positions",
   "type": "module",
   "bin": {
     "earnkit": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agent-cortex/earnkit-cli.git"
+  },
+  "homepage": "https://github.com/agent-cortex/earnkit-cli#readme",
+  "bugs": {
+    "url": "https://github.com/agent-cortex/earnkit-cli/issues"
   },
   "scripts": {
     "dev": "tsx src/index.ts",
