@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import Table from 'cli-table3';
-import { apiGet, formatPct, formatTvl } from '../utils.js';
+import { apiGet, formatApy, formatTvl } from '../utils.js';
 
 export const discoverCommand = new Command('discover')
   .description('Find yield vaults via LI.FI Earn Data API')
@@ -15,6 +15,7 @@ export const discoverCommand = new Command('discover')
   })
   .option('--limit <n>', 'Max results (1-100)', parseInt)
   .option('--cursor <cursor>', 'Pagination cursor from previous response')
+  .option('--raw', 'Output raw JSON instead of table')
   .action(async (opts) => {
     const apiKey = process.env.LIFI_API_KEY;
     if (!apiKey) {
@@ -50,6 +51,11 @@ export const discoverCommand = new Command('discover')
       return;
     }
 
+    if (opts.raw) {
+      console.log(JSON.stringify(data, null, 2));
+      return;
+    }
+
     const table = new Table({
       head: [
         chalk.white.bold('Name'),
@@ -57,8 +63,10 @@ export const discoverCommand = new Command('discover')
         chalk.white.bold('Protocol'),
         chalk.white.bold('Token'),
         chalk.white.bold('APY'),
+        chalk.white.bold('Base'),
+        chalk.white.bold('Reward'),
         chalk.white.bold('TVL'),
-        chalk.white.bold('Tx'),
+        chalk.white.bold('Deposit'),
       ],
       style: { head: [], border: [] },
     });
@@ -66,15 +74,17 @@ export const discoverCommand = new Command('discover')
     for (const v of vaults) {
       const token = v.underlyingTokens?.[0]?.symbol ?? '-';
       const protocol = v.protocol?.name ?? '-';
-      const apyTotal = v.analytics?.apy?.total;
+      const apy = v.analytics?.apy;
       const tvlUsd = v.analytics?.tvl?.usd ? parseFloat(v.analytics.tvl.usd) : undefined;
 
       table.push([
-        (v.name ?? v.slug ?? '-').slice(0, 30),
+        (v.name ?? v.slug ?? '-').slice(0, 20),
         v.network ?? v.chainId ?? '-',
         protocol,
         token,
-        formatPct(apyTotal),
+        formatApy(apy?.total),
+        chalk.dim(apy?.base != null ? `${apy.base.toFixed(2)}%` : '-'),
+        chalk.dim(apy?.reward ? `${apy.reward.toFixed(2)}%` : '-'),
         formatTvl(tvlUsd),
         v.isTransactional ? chalk.green('✓') : chalk.dim('—'),
       ]);

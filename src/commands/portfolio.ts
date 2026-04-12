@@ -1,12 +1,13 @@
 import { Command } from 'commander';
 import chalk from 'chalk';
 import Table from 'cli-table3';
-import { apiGet, formatPct, formatTvl } from '../utils.js';
+import { apiGet, formatApy, formatTvl } from '../utils.js';
 
 export const portfolioCommand = new Command('portfolio')
   .description('Show your earn positions via LI.FI Earn Data API')
   .requiredOption('--address <address>', 'Wallet address')
   .option('--chain-id <id>', 'Filter by chain ID', parseInt)
+  .option('--raw', 'Output raw JSON instead of table')
   .action(async (opts) => {
     const apiKey = process.env.LIFI_API_KEY;
     if (!apiKey) {
@@ -37,6 +38,11 @@ export const portfolioCommand = new Command('portfolio')
       return;
     }
 
+    if (opts.raw) {
+      console.log(JSON.stringify(data, null, 2));
+      return;
+    }
+
     const table = new Table({
       head: [
         chalk.white.bold('Name'),
@@ -56,12 +62,12 @@ export const portfolioCommand = new Command('portfolio')
       const tvlUsd = p.analytics?.tvl?.usd ? parseFloat(p.analytics.tvl.usd) : undefined;
 
       table.push([
-        (p.name ?? p.slug ?? '-').slice(0, 30),
+        (p.name ?? p.slug ?? '-').slice(0, 20),
         p.network ?? p.chainId ?? '-',
         protocol,
         token,
         formatTvl(tvlUsd),
-        formatPct(apyTotal),
+        formatApy(apyTotal),
       ]);
     }
 

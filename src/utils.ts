@@ -10,16 +10,21 @@ export async function apiGet(url: string, headers?: Record<string, string>): Pro
   return res.json();
 }
 
-export function formatPct(n: number | undefined): string {
+// APY from LI.FI Earn API is already a percentage number (5.80 means 5.80%)
+export function formatApy(n: number | undefined | null): string {
   if (n === undefined || n === null) return chalk.grey('N/A');
-  return chalk.green(`${(n * 100).toFixed(2)}%`);
+  return chalk.green(`${n.toFixed(2)}%`);
 }
 
-export function formatTvl(n: number | undefined): string {
+// TVL formatter
+export function formatTvl(n: number | string | undefined | null): string {
   if (n === undefined || n === null) return chalk.grey('N/A');
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
-  return `$${n.toFixed(0)}`;
+  const num = typeof n === 'string' ? parseFloat(n) : n;
+  if (isNaN(num)) return chalk.grey('N/A');
+  if (num >= 1_000_000_000) return `$${(num / 1_000_000_000).toFixed(1)}B`;
+  if (num >= 1_000_000) return `$${(num / 1_000_000).toFixed(1)}M`;
+  if (num >= 1_000) return `$${(num / 1_000).toFixed(0)}K`;
+  return `$${num.toFixed(0)}`;
 }
 
 export function formatAmount(raw: string | undefined, decimals: number = 18): string {

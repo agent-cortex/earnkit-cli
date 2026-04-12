@@ -2,6 +2,8 @@
 
 A TypeScript CLI tool wrapping the [LI.FI](https://li.fi) Earn Data API and Composer for the DeFi Mullet Hackathon.
 
+Discover yield vaults across 20+ protocols and 60+ chains, get Composer deposit quotes, and track portfolio positions — all from your terminal.
+
 ## Setup
 
 ```bash
@@ -14,12 +16,29 @@ export LIFI_API_KEY=***
 
 ## Commands
 
-### `earnkit discover` — Find vaults
+### `earnkit discover` — Find yield vaults
 
 ```bash
+# All vaults
 npx tsx src/index.ts discover
+
+# Filter by chain, token, protocol
 npx tsx src/index.ts discover --chain-id 8453 --asset USDC --sort-by apy --limit 10
 npx tsx src/index.ts discover --protocol morpho-v1 --min-tvl 1000000
+npx tsx src/index.ts discover --sort-by tvl --limit 20
+
+# Pagination
+npx tsx src/index.ts discover --cursor 8453-0x...
+
+# Raw JSON
+npx tsx src/index.ts discover --raw
+```
+
+### `earnkit vault` — Single vault details
+
+```bash
+npx tsx src/index.ts vault --chain-id 8453 --address 0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A
+npx tsx src/index.ts vault --chain-id 8453 --address 0x... --raw
 ```
 
 ### `earnkit deposit` — Get a Composer quote for deposit

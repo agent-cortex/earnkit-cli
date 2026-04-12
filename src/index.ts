@@ -6,6 +6,7 @@ import { portfolioCommand } from './commands/portfolio.js';
 import { scaffoldCommand } from './commands/scaffold.js';
 import { chainsCommand } from './commands/chains.js';
 import { protocolsCommand } from './commands/protocols.js';
+import { vaultCommand } from './commands/vault.js';
 
 const program = new Command();
 
@@ -15,6 +16,7 @@ program
   .version('0.1.0');
 
 program.addCommand(discoverCommand);
+program.addCommand(vaultCommand);
 program.addCommand(depositCommand);
 program.addCommand(portfolioCommand);
 program.addCommand(scaffoldCommand);
