@@ -1,93 +1,99 @@
-# EarnKit CLI
+# EarnKit
 
-A TypeScript CLI tool wrapping the [LI.FI](https://li.fi) Earn Data API and Composer for the DeFi Mullet Hackathon.
+CLI for the [LI.FI](https://li.fi) Earn Data API — discover yield vaults, get deposit quotes, and track positions across 20+ protocols and 60+ chains. Built for the DeFi Mullet Hackathon.
 
-Discover yield vaults across 20+ protocols and 60+ chains, get Composer deposit quotes, and track portfolio positions — all from your terminal.
+```
+earnkit discover --chain-id 8453 --asset USDC --sort-by apy --limit 5
+```
 
-## Setup
+## Quick Start
 
 ```bash
 cd earnkit
 npm install
-
-# Get your API key at https://portal.li.fi
-export LIFI_API_KEY=***
+export LIFI_API_KEY=<your key>   # Get one at https://portal.li.fi
 ```
+
+Run any command with `npx tsx src/index.ts <command>` or after `npm run build` use `earnkit <command>` directly.
 
 ## Commands
 
-### `earnkit discover` — Find yield vaults
+### `discover` — Find yield vaults
 
 ```bash
-# All vaults
-npx tsx src/index.ts discover
+# Top APY vaults on Base
+earnkit discover --chain-id 8453 --asset USDC --sort-by apy --limit 10
 
-# Filter by chain, token, protocol
-npx tsx src/index.ts discover --chain-id 8453 --asset USDC --sort-by apy --limit 10
-npx tsx src/index.ts discover --protocol morpho-v1 --min-tvl 1000000
-npx tsx src/index.ts discover --sort-by tvl --limit 20
+# Filter by protocol and minimum TVL
+earnkit discover --protocol morpho-v1 --min-tvl 1000000
 
-# Pagination
-npx tsx src/index.ts discover --cursor 8453-0x...
+# Paginate
+earnkit discover --cursor 8453-0x...
 
-# Raw JSON
-npx tsx src/index.ts discover --raw
+# Raw JSON output
+earnkit discover --raw
 ```
 
-### `earnkit vault` — Single vault details
+### `vault` — Single vault detail
+
+APY breakdown (base, reward, 1d/7d/30d), deposit/redeem info, tags, and protocol URL.
 
 ```bash
-npx tsx src/index.ts vault --chain-id 8453 --address 0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A
-npx tsx src/index.ts vault --chain-id 8453 --address 0x... --raw
+earnkit vault --chain-id 8453 --address 0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A
+earnkit vault --chain-id 8453 --address 0x... --raw
 ```
 
-### `earnkit deposit` — Get a Composer quote for deposit
+### `deposit` — Composer quote for deposit
 
 ```bash
-npx tsx src/index.ts deposit \
+earnkit deposit \
   --vault 0x7BfA7C4f149E7415b73bdeDfe609237e29CBF34A \
   --amount 1 \
-  --from-chain 8453 \
-  --to-chain 8453 \
+  --from-chain 8453 --to-chain 8453 \
   --from-token 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 \
   --decimals 6 \
-  --address 0xYourWalletAddress
+  --address 0xYourWallet
 ```
 
-### `earnkit portfolio` — Show positions
+### `portfolio` — Show your positions
 
 ```bash
-npx tsx src/index.ts portfolio --address 0xYourWalletAddress
-npx tsx src/index.ts portfolio --address 0xYourWalletAddress --chain-id 8453
+earnkit portfolio --address 0xYourWallet
+earnkit portfolio --address 0xYourWallet --chain-id 8453
+earnkit portfolio --address 0xYourWallet --raw
 ```
 
-### `earnkit chains` — List active chains
+### `chains` / `protocols` — List active chains or protocols
 
 ```bash
-npx tsx src/index.ts chains
+earnkit chains
+earnkit protocols
 ```
 
-### `earnkit protocols` — List active protocols
+### `scaffold` — Generate a starter project
 
 ```bash
-npx tsx src/index.ts protocols
-```
-
-### `earnkit scaffold` — Generate starter project
-
-```bash
-npx tsx src/index.ts scaffold --template yield-dashboard
-npx tsx src/index.ts scaffold --template yield-agent --name my-agent
+earnkit scaffold --template yield-dashboard
+earnkit scaffold --template yield-agent --name my-agent
 ```
 
 ## Build
 
 ```bash
-npm run build
-# Output in dist/
+npm run build    # Output in dist/
 ```
 
-## APIs Used
+## API Coverage
 
-- **Earn Data API**: `https://earn.li.fi/v1/earn/` — requires API key from https://portal.li.fi
-- **Composer**: `https://li.quest/v1/quote` — requires API key from https://portal.li.fi
+100% of the LI.FI Earn Data API — all 5 endpoints plus Composer:
+
+| Endpoint | Command |
+|----------|---------|
+| `GET /earn/options` | `discover`, `vault` |
+| `GET /earn/positions` | `portfolio` |
+| `POST /earn/deposit` | `deposit` |
+| `GET /earn/chains` | `chains` |
+| `GET /earn/protocols` | `protocols` |
+| `POST /v1/quote` (Composer) | `deposit` |
+
+All commands support `--raw` for JSON output.
